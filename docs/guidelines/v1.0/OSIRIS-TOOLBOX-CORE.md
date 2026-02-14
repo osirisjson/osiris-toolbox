@@ -4,7 +4,7 @@
 | Authors   | Tia Zanella [skhell](https://github.com/skhell) |
 | Revision  | 1.0.0-DRAFT |
 | Creation date      | 14 February 2026 |
-| Last revision date | 14 February 2026 |
+| Last revision date | 15 February 2026 |
 | Status    | Draft |
 | Document ID | OSIRIS-ADG-TLB-CORE-1.0 |
 | Document URI | [OSIRIS-ADG-TLB-CORE-1.0](https://github.com/osirisjson/osiris-toolbox/tree/main/docs/guidelines/v1.0/OSIRIS-TOOLBOX-CORE.md) |
@@ -184,3 +184,126 @@ If Stage 1 emits any diagnostic with severity `error`, the pipeline **MUST** ski
 - The `basic` profile runs Stage 1 only regardless of outcome.
 - The `default` profile runs Stage 1 + Stage 2 (with short-circuit from Stage 1).
 - The `strict` profile runs all three stages (with short-circuit from Stage 1).
+
+---
+
+# 2 The diagnostic model
+Diagnostics are the engine's sole output. Every validation finding is expressed as a `Diagnostic` object that can be consumed uniformly by CLI, editors and third-party tools.
+
+> [!NOTE]
+> Back-reference: The diagnostic code registry, severity semantics and profile mapping are defined in [OSIRIS-ADG-VL-1.0](https://github.com/osirisjson/osiris/tree/main/docs/guidelines/v1.0/OSIRIS-VALIDATION-LEVELS.md) chapter 2.
+> The diagnostic model contract (minimum and optional fields) is defined in [OSIRIS-ADG-1.0](https://github.com/osirisjson/osiris/tree/main/docs/guidelines/v1.0/OSIRIS-ARCHITECTURE.md) section 4.1.1.
+
+---
+
+## 2.1 Internal representation of fiagnostic objects
+The engine defines `Diagnostic` as a TypeScript interface. This interface is the primary public contract of `@osirisjson/core`; its shape **MUST NOT** change within a `MAJOR` version.
+
+
+### 2.1.1 Code registry and examples
+Any diagnostic codes referenced in this guide are **normative only if present** in the published Diagnostic Code Registry for the targeted OSIRIS spec version. If a code is not present in the registry, treat it as illustrative and do not rely on it in production.
+
+
+```typescript
+interface Diagnostic {
+  /** Stable code from the OSIRIS diagnostic registry (e.g. "V-REF-002") */
+  code: string;
+
+  /** Severity assigned by the active profile */
+  severity: 'error' | 'warning' | 'info';
+
+  /** Human-readable explanation (not normative, may evolve) */
+  message: string;
+
+  /** JSON Pointer (RFC 6901) to the relevant value */
+  path: string;
+
+  /** Source range when original text is available (0-based, LSP-style) */
+  range?: DiagnosticRange;
+
+  /** Related locations for cross-reference findings */
+  related?: RelatedLocation[];
+
+  /** Structured quick-fix metadata (deterministic and non-destructive only) */
+  fix?: DiagnosticFix;
+}
+
+interface DiagnosticRange {
+  start: Position;
+  end: Position;
+}
+
+interface Position {
+  line: number; // 0-based
+  character: number; // 0-based
+}
+
+interface RelatedLocation {
+  path: string;
+  range?: DiagnosticRange;
+  message: string;
+}
+
+interface DiagnosticFix {
+  description: string;
+  edits: FixEdit[];
+}
+
+interface FixEdit {
+  path: string;
+  range: DiagnosticRange;
+  newText: string;
+}
+```
+
+
+### 2.1.2 Diagnostic construction guidelines
+- `code` **MUST** come from the machine-readable diagnostic code registry. Rules **MUST NOT** invent ad-hoc codes at runtime.
+- `severity` is resolved from the registry's `defaultSeverity` (or `strictSeverity`) field based on the active profile. Rules emit a code; the engine maps it to a severity.
+- `message` is built from a message template in the registry, interpolated with context values (e.g. the offending ID, the expected type). Message strings are for humans and **MAY** evolve.
+- `path` is always a JSON Pointer. When the finding relates to a nested value, the pointer **MUST** be fully qualified (e.g. `/topology/connections/0/target`, not `connections[0].target`).
+- `range` is only populated when the engine has access to the source text and can map JSON Pointer positions to line/character offsets.
+- `fix` is only emitted when the engine can determine a safe, deterministic and non-destructive correction.
+
+
+### 2.1.3 Diagnostic accumulation
+The engine maintains a `Diagnostic[]` array that grows across all pipeline stages. Diagnostics are appended in emission order (Stage 1 first, then Stage 2, then Stage 3). The array is the engine's return value and is never mutated after the pipeline completes.
+
+---
+
+## 2.2 JSON pointer and range resolution engine
+The engine **MUST** produce accurate location information for every diagnostic. This requires two cooperating subsystems: a JSON Pointer builder and an optional source-text range resolver.
+
+
+### 2.2.1 JSON pointer builder (always available)
+During validation, the engine knows the structural path to every value being checked. Ajv provides error paths natively (as JSON Pointer strings). For Stage 2 and Stage 3 rules, the engine constructs pointers from the indexes:
+
+| Context | Pointer pattern |
+|---|---|
+| Resource at index `i` | `/topology/resources/{i}` |
+| Connection at index `j`, field `target` | `/topology/connections/{j}/target` |
+| Group at index `k`, member at index `m` | `/topology/groups/{k}/members/{m}` |
+| Metadata timestamp | `/metadata/timestamp` |
+
+The pointer is always derived from the parsed JSON structure (array indices, object keys). It **MUST NOT** depend on document formatting or whitespace.
+
+
+### 2.2.2 Range offsets (editor correctness)
+The position map **MUST** be defined in terms of **UTF-16 code-unit offsets (string index)** to match LSP expectations.
+
+- The resolver **MAY** additionally store UTF-8 byte offsets for interoperability, but OSIRIS `range` values **MUST** be computed in UTF-16 offsets when targeting VS Code/LSP.
+- `range` **MUST** be treated as optional and computed lazily; if raw text is not available, omit `range`.
+
+
+### 2.2.3 Source-text range resolver (optional)
+When the engine is invoked with the raw document text (in addition to the parsed JSON object), it **MAY** resolve JSON Pointers to `DiagnosticRange` values. This is the path that editor integrations use to render squiggles and inline diagnostics.
+
+**Resolution strategy:**
+- Parse the source text into a lightweight token/position map that records the **UTF-16 code-unit offset (string index)** and line/character position of every JSON key and value.
+- When a diagnostic is emitted with a JSON Pointer, look up the pointer segments in the position map to find the corresponding `{start, end}` range.
+- If the source text is not provided (e.g. CLI validating a parsed object from stdin), the `range` field is omitted and consumers fall back to `path` only.
+
+**Implementation guidance:**
+- The position map is built lazily on first range resolution request, not on every validation run. CLI workflows that only need JSON Pointer paths **SHOULD** never pay the cost of source-text parsing.
+- The position map **SHOULD** be computed in a single pass over the source text. Avoid re-parsing the entire document for each diagnostic.
+- Line/character values follow LSP conventions: 0-based line numbers, 0-based UTF-16 character offsets.
