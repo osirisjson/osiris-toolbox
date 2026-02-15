@@ -307,3 +307,60 @@ When the engine is invoked with the raw document text (in addition to the parsed
 - The position map is built lazily on first range resolution request, not on every validation run. CLI workflows that only need JSON Pointer paths **SHOULD** never pay the cost of source-text parsing.
 - The position map **SHOULD** be computed in a single pass over the source text. Avoid re-parsing the entire document for each diagnostic.
 - Line/character values follow LSP conventions: 0-based line numbers, 0-based UTF-16 character offsets.
+
+---
+
+# 3 Performance & scaling
+OSIRIS documents range from minimal topology snapshots (<=1 KB) to super scale inventories with thousands of resources, connections and groups. The engine **MUST** remain responsive; interactive consumers **SHOULD** show progress indicators when running validation on large documents.
+
+> [!NOTE]
+> Back-reference: Ecosystem performance constraints are defined in [OSIRIS-ADG-1.0](https://github.com/osirisjson/osiris/tree/main/docs/guidelines/v1.0/OSIRIS-ARCHITECTURE.md) section 5.1.
+
+---
+
+## 3.1 Concurrency model
+`@osirisjson/core` is designed as a **synchronous, single-threaded** library. This is a deliberate architectural choice driven by ecosystem constraints.
+
+**Rationale:**
+- The engine runs inside VS Code extension host (single-threaded Node.js process), inside CLI processes and inside browser-based validators. A synchronous, reentrant design is the lowest common denominator that works everywhere.
+- Concurrency belongs to the consumer, not the engine. The CLI may validate multiple files in parallel using worker threads or `Promise.all`; the editor may run validation in a background worker. In both cases, each engine invocation is a self-contained synchronous call.
+
+**Contract:**
+- `validate(document, options)` is a synchronous function that returns `Diagnostic[]`.
+- The engine **MUST NOT** spawn threads, workers or async operations internally.
+- The engine **MUST** be safe to call concurrently from multiple workers within the same process, provided each invocation receives its own document input. The compiled schema cache (section 1.1) is read-only after initialization and safe for concurrent access.
+
+**Consumer-side parallelism patterns:**
+| Consumer | Strategy |
+|---|---|
+| CLI (batch mode) | Validate files concurrently using Node.js `worker_threads`. Each worker imports `@osirisjson/core` and validates independently. |
+| Editor (VS Code) | Run validation in a Language Server Protocol (LSP) worker. Debounce keystrokes; validate on idle. |
+| CI pipeline | Invoke `@osirisjson/cli` per file or directory; the CLI handles parallelism. |
+
+---
+
+## 3.2 Memory management for massive graphs
+The engine's memory footprint is dominated by three structures: the parsed document, the Stage 2 indexes and the diagnostics array.
+
+
+### 3.2.1 Index budget
+Indexes are lightweight maps from string keys to integer positions. For a document with `R` resources, `C` connections and `G` groups, the total index size is approximately:
+
+```text
+O(R + C + G) entries × (key string + integer)
+```
+
+For a 10,000 resource document with 20,000 connections and 500 groups, the index memory overhead is typically < 5 MB. The engine **MUST NOT** copy resource/connection/group objects into indexes; it stores array positions and resolves objects lazily from the original parsed document.
+
+
+### 3.2.2 Diagnostic capping
+Large documents with systemic errors (e.g. every connection references a non-existent resource) can produce thousands of diagnostics. Unbounded diagnostic lists degrade consumer performance (CLI output, editor rendering).
+
+**Capping rules:**
+- The engine **SHOULD** enforce a configurable per-code cap (default: 50 diagnostics per code). After the cap is reached, the engine emits a single summary diagnostic: `"N additional occurrences of V-REF-002 suppressed."` with severity matching the original.
+- The total diagnostic count across all codes **SHOULD** be capped at a configurable limit (default: 500). After the global cap, the engine emits a summary and halts diagnostic accumulation.
+- Consumers **MAY** override caps via engine options (e.g. `maxDiagnosticsPerCode`, `maxTotalDiagnostics`).
+
+
+### 3.2.3 Streaming-friendly design
+The engine receives a fully parsed JSON object (not a stream) because JSON Schema validation requires the complete document. However, the engine **SHOULD** avoid creating deep copies of the input. Indexes reference positions into the original arrays; rules read values directly from the input object. This keeps peak memory close to `sizeof(input) + sizeof(indexes) + sizeof(diagnostics)`.
