@@ -16,7 +16,42 @@
 | Repository | [github.com/osirisjson/osiris-toolbox](https://github.com/osirisjson/osiris-toolbox) |
 
 # Table of Content
-<!-- work in progress will be defined later -->
+- [Table of Content](#table-of-content)
+- [1 Engine internals](#1-engine-internals)
+  - [1.1 Schema loading and memory caching](#11-schema-loading-and-memory-caching)
+    - [1.1.1 Version routing (SemVer + forward compatibility)](#111-version-routing-semver--forward-compatibility)
+    - [1.1.2 Schema engine configuration (implementation guidance: Ajv)](#112-schema-engine-configuration-implementation-guidance-ajv)
+    - [1.1.3 Schema resolution precedence (bundled \> local cache \> update step)](#113-schema-resolution-precedence-bundled--local-cache--update-step)
+  - [1.2 Sequential pipeline execution (Level 1 \> 2 \> 3)](#12-sequential-pipeline-execution-level-1--2--3)
+    - [1.2.1 Stage 1 mapping and emission policy](#121-stage-1-mapping-and-emission-policy)
+    - [1.2.2 Stage 2: Semantic (integrity)](#122-stage-2-semantic-integrity)
+    - [1.2.3 Stage 3: Domain (best practices)](#123-stage-3-domain-best-practices)
+  - [1.3 Short-circuit behavior (L1 structural failure skipping L2/L3)](#13-short-circuit-behavior-l1-structural-failure-skipping-l2l3)
+- [2 The diagnostic model](#2-the-diagnostic-model)
+  - [2.1 Internal representation of fiagnostic objects](#21-internal-representation-of-fiagnostic-objects)
+    - [2.1.1 Code registry and examples](#211-code-registry-and-examples)
+    - [2.1.2 Diagnostic construction guidelines](#212-diagnostic-construction-guidelines)
+    - [2.1.3 Diagnostic accumulation](#213-diagnostic-accumulation)
+  - [2.2 JSON pointer and range resolution engine](#22-json-pointer-and-range-resolution-engine)
+    - [2.2.1 JSON pointer builder (always available)](#221-json-pointer-builder-always-available)
+    - [2.2.2 Range offsets (editor correctness)](#222-range-offsets-editor-correctness)
+    - [2.2.3 Source-text range resolver (optional)](#223-source-text-range-resolver-optional)
+- [3 Performance \& scaling](#3-performance--scaling)
+  - [3.1 Concurrency model](#31-concurrency-model)
+  - [3.2 Memory management for massive graphs](#32-memory-management-for-massive-graphs)
+    - [3.2.1 Index budget](#321-index-budget)
+    - [3.2.2 Diagnostic capping](#322-diagnostic-capping)
+    - [3.2.3 Streaming-friendly design](#323-streaming-friendly-design)
+- [4 Extensibility (experimental/future)](#4-extensibility-experimentalfuture)
+  - [4.1 Rule plugin architecture (planned)](#41-rule-plugin-architecture-planned)
+    - [4.1.1 Plugin contract (DRAFT)](#411-plugin-contract-draft)
+    - [4.1.2 Plugin constraints](#412-plugin-constraints)
+    - [4.1.3 Plugin registration](#413-plugin-registration)
+  - [4.2 Custom rule packaging conventions](#42-custom-rule-packaging-conventions)
+    - [4.2.1 NPM package naming](#421-npm-package-naming)
+    - [4.2.2 Package exports](#422-package-exports)
+    - [4.2.3 Documentation requirements](#423-documentation-requirements)
+
 
 
 # 1 Engine internals
@@ -364,3 +399,96 @@ Large documents with systemic errors (e.g. every connection references a non-exi
 
 ### 3.2.3 Streaming-friendly design
 The engine receives a fully parsed JSON object (not a stream) because JSON Schema validation requires the complete document. However, the engine **SHOULD** avoid creating deep copies of the input. Indexes reference positions into the original arrays; rules read values directly from the input object. This keeps peak memory close to `sizeof(input) + sizeof(indexes) + sizeof(diagnostics)`.
+
+---
+
+# 4 Extensibility (experimental/future)
+This chapter describes planned extension points for the validation engine. These APIs are **experimental** and **MUST NOT** be treated as stable contracts until promoted in a future `MINOR` release.
+
+> [!NOTE]
+> This section documents architectural intent. Implementation details will be finalized based on community feedback and ecosystem needs.
+
+---
+
+## 4.1 Rule plugin architecture (planned)
+The engine is designed to support third-party rules that run alongside built-in Stage 3 domain checks. This enables organizations to enforce custom policies (e.g. naming conventions, required tags, mandatory provider fields) without forking `@osirisjson/core`.
+
+
+### 4.1.1 Plugin contract (DRAFT)
+A rule plugin is a module that exports a `RuleDefinition` conforming to the following shape:
+
+```typescript
+interface RuleDefinition {
+  /** Code MUST follow the V-<FAMILY>-<NNN> format. Custom rules MUST use a family prefix outside the spec-reserved set (e.g. V-CUSTOM-001, V-ACME-001) */
+  code: string;
+
+  /** Stage at which the rule executes. Plugins are restricted to Stage 3 */
+  stage: 3;
+
+  /** Default severity for diagnostic emission */
+  defaultSeverity: 'error' | 'warning' | 'info';
+
+  /** Human-readable short title */
+  title: string;
+
+  /** The check function receives a read-only view of the document and the Stage 2 indexes. It returns zero or more diagnostics */
+  check: (context: RuleContext) => Diagnostic[];
+}
+
+interface RuleContext {
+  /** The parsed OSIRIS document (read-only) */
+  readonly document: OsirisDocument;
+
+  /** Stage 2 indexes for O(1) lookups (read-only) */
+  readonly indexes: DocumentIndexes;
+
+  /** Active profile name. */
+  readonly profile: 'basic' | 'default' | 'strict';
+
+  /** Helper to build a Diagnostic with correct code and severity */
+  createDiagnostic: (
+    path: string,
+    message: string,
+    overrides?: Partial<Pick<Diagnostic, 'severity' | 'related' | 'fix'>>
+  ) => Diagnostic;
+}
+```
+
+
+### 4.1.2 Plugin constraints
+- Plugins **MUST** be restricted to Stage 3 (domain). They **MUST NOT** override or interfere with Stage 1 (structural) or Stage 2 (semantic) behavior.
+- Plugin codes **MUST NOT** collide with spec-defined `V-*` code families (`DOC`, `META`, `TPGY`, `RES`, `CONN`, `GRP`, `PROV`, `EXT`, `TYPE`, `REF`, `DOM`, `ID`). Plugins **SHOULD** use organization-prefixed families (e.g. `V-ACME-001`).
+- Plugin `check` functions **MUST** be synchronous and deterministic. They **MUST NOT** perform I/O, network calls or non-deterministic operations.
+- Plugin `check` functions receive read-only context. Mutating the document or indexes is a contract violation.
+- Plugins execute with full JavaScript privileges within the host process. Consumers **SHOULD** treat third-party rule packages as code execution and only load plugins from trusted sources.
+
+
+### 4.1.3 Plugin registration
+The engine will accept plugins through the options object at validation time:
+
+```typescript
+const diagnostics = validate(document, {
+  profile: 'strict',
+  plugins: [NamingRule, TagRequirementRule]
+});
+```
+
+Plugins are appended to the Stage 3 rule collection and execute after all built-in domain rules.
+
+---
+
+## 4.2 Custom rule packaging conventions
+To support discoverability and consistent distribution, custom rule packages **SHOULD** follow these conventions:
+
+
+### 4.2.1 NPM package naming
+- Pattern: `osirisjson-rule-<name>` (e.g. `osirisjson-rule-acme-policies`)
+- Scoped alternative: `@<org>/osirisjson-rule-<name>`
+
+
+### 4.2.2 Package exports
+The package **SHOULD** export an array of `RuleDefinition` objects as its default export. The `package.json` **SHOULD** include `keywords: ["osirisjson", "osirisjson-rule"]` for discoverability and `peerDependencies: { "@osirisjson/core": "^1.0.0" }` to align with the engine version.
+
+
+### 4.2.3 Documentation requirements
+Each custom rule **SHOULD** include a README entry documenting the rule code and default severity, what the rule checks and why, a minimal invalid example with the expected diagnostic and remediation guidance for producers.
