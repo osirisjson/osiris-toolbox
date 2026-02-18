@@ -1,6 +1,11 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+## [1.0.0-draft.5] - 2026-02-18
+### Added
+- OSIRIS-ADG-TLB-CLI-1.0 chapter 1 section (1.1-1.2)
+
+
 ## [1.0.0-draft.4] - 2026-02-15
 ### Added
 - OSIRIS-ADG-TLB-CORE-1.0 chapter 4 section (4.1-4.2)
