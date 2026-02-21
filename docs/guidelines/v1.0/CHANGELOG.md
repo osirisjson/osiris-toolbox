@@ -1,5 +1,14 @@
 # Changelog
-All notable changes to this project will be documented in this file.
+
+All notable changes to the OSIRIS JSON Toolbox architectural guidelines will be documented in this file.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+Package versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+> [!NOTE]
+> For changes to the OSIRIS specification, core schema and core architectural guidelines, see the [OSIRIS repository](https://github.com/osirisjson/osiris).
+
+---
 
 ## [1.0.0-draft.6] - 2026-02-19
 ### Added
