@@ -1,0 +1,28 @@
+{
+  "name": "osiris-toolbox",
+  "private": true,
+  "version": "0.0.0",
+  "description": "OSIRIS JSON Toolbox - monorepo for @osirisjson packages",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/osirisjson/osiris-toolbox.git"
+  },
+  "scripts": {
+    "generate": "node scripts/generate-assets.mjs",
+    "check:deps": "node scripts/check-deps-direction.mjs",
+    "build": "pnpm generate && turbo run build",
+    "test": "turbo run test",
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint",
+    "clean": "turbo run clean"
+  },
+  "devDependencies": {
+    "turbo": "^2.3.0",
+    "typescript": "^5.7.0"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "packageManager": "pnpm@9.15.0"
+}
