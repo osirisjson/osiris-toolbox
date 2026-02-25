@@ -22,7 +22,7 @@ Please:
 - Be respectful and considerate in words and actions
 - Assume good intent and seek clarification before escalating
 - Give constructive feedback; focus on the work, not the person
-- Be mindful of tone—text is easy to misread specially when conversation involve different races, ethnicities, nationalities, and cultures
+- Be mindful of tone-text is easy to misread specially when conversation involve different races, ethnicities, nationalities, and cultures
 - Respect differing viewpoints and lived experiences
 - Follow project guidelines (including [CONTRIBUTING](https://github.com/osirisjson/osiris/tree/main/CONTRIBUTING.md))
 
@@ -59,10 +59,10 @@ When possible, enforcement aims to be:
 ## Enforcement guidelines (impact-based)
 Maintainers may use an escalating response depending on severity:
 
-- **Correction** — Clarify expectations; request a change in behavior.
-- **Warning** — A formal warning; continued behavior may lead to restrictions.
-- **Temporary restrictions** — Time-limited ban or limits on participation.
-- **Permanent action** — Removal from the community/project spaces.
+- **Correction** - Clarify expectations; request a change in behavior.
+- **Warning** - A formal warning; continued behavior may lead to restrictions.
+- **Temporary restrictions** - Time-limited ban or limits on participation.
+- **Permanent action** - Removal from the community/project spaces.
 
 ## Reporting
 If you experience or witness unacceptable behavior, please report it privately to the maintainers.
