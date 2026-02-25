@@ -14,7 +14,26 @@ Package versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
-### Added - 2026-02-21 - skeleton
+### Added - 2026-02-22
+
+- **V-TYPE-007** — custom type prefix validation in Stage 2: types using `osiris.` prefix must have at least 3 dot-separated segments (`osiris.<namespace>.<type>`) per OSIRIS-1.0 section 8.3.2. Applied to resources, connections, and groups.
+- 8 new unit tests for V-TYPE-007 covering valid/invalid prefixes across all entity types and diagnostic capping
+- 7 new unit tests for Stage 1 precise code attribution: V-META-001, V-META-002, V-TPGY-002, V-RES-004, V-RES-007, V-CONN-006, V-GRP-006
+
+### Changed - 2026-02-22
+
+- **Stage 1 code precision** — replaced `codeFromPath()` with `classifyAjvError()` in `stage1.ts`. Ajv errors are now classified using `instancePath` + `keyword` + `params` together, emitting 15+ specific V-* codes (e.g. V-RES-004 for empty resource type, V-META-002 for bad timestamp format) instead of coarse parent-level fallbacks (e.g. everything under `/topology/resources` was V-RES-001).
+
+### Changed - 2026-02-21
+
+- `src/registry/v1.0/codes.json` updated with OSIRIS-1.0.0 specification validation rules
+- `scripts/generate-assets.mjs` updated to handle array-format registry, added per-asset validation hook, deterministic sort by code
+- `scripts/check-deps-direction.mjs` updated ROOT path calculation to use `dirname`
+- `src/diagnostic/registry.ts` updated to expose `specRef`, `tags`, `deprecated`, `replacedBy` from `CodeEntry`
+- `src/engine/stage1.ts` updated V-DOC-002/003 assignments to match spec registry (V-DOC-002 = missing required fields, V-DOC-003 = invalid version format)
+
+
+### Added - 2026-02-21
 
 - Community and governance files: `CHANGELOG.md`, `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, `MAINTAINERS.md`
 - Monorepo root configuration: Empty source skeleton pnpm workspaces `pnpm-workspace.yaml`, turborepo pipeline (`turbo.json`), shared `tsconfig.base.json`
@@ -35,11 +54,7 @@ Package versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.
   - `src/engine/pipeline.ts` - pipeline orchestrator
   - `src/schema/v1.0/osiris.schema.json` - bundled OSIRIS JSON Schema v1.0
   - `src/registry/v1.0/codes.json` - V-* diagnostic code registry v1.0
-  - `tests/fixtures/v1.0/` - 13 OSIRIS v1.0 specification example documents (IT and OT)
-
-### In progress
-- Implementation of all `@osirisjson/core` source files (validation engine, diagnostic model, pipeline)
-- Vitest unit and integration test suite
+  - `tests/fixtures/v1.0/` - 13 OSIRIS v1.0 specification example documents (IT and OT) 
 
 ---
 
