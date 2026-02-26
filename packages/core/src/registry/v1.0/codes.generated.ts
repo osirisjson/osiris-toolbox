@@ -1,5 +1,5 @@
 // =============================================================================
-// OSIRIS JSONGENERATED FILE - DO NOT EDIT
+// OSIRIS JSON GENERATED FILE - DO NOT EDIT
 // Source:  packages/core/src/registry/v1.0/codes.json
 // SHA-256: 9f7230e4bde0c923e362498eb8e6936ec70064c2ab6ef1d733a98c58789fc539
 // Run `node scripts/generate-assets.mjs` to regenerate.

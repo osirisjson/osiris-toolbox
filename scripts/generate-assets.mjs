@@ -70,7 +70,7 @@ function generateCodesModule(exportName, parsed, relSrc, hash) {
 
   return `\
 // =============================================================================
-// OSIRIS JSONGENERATED FILE - DO NOT EDIT
+// OSIRIS JSON GENERATED FILE - DO NOT EDIT
 // Source:  ${relSrc}
 // SHA-256: ${hash}
 // Run \`node scripts/generate-assets.mjs\` to regenerate.
