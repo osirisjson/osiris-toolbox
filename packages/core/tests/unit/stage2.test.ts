@@ -21,11 +21,12 @@ import { describe, it, expect } from 'vitest';
 import { validate } from '../../src/index.js';
 import type { Diagnostic } from '../../src/diagnostic/types.js';
 
+
 // =============================================================================
 // Helpers
 // =============================================================================
 
-/** Minimal valid OSIRIS document skeleton - extend per test */
+// Minimal valid OSIRIS document skeleton - extend per test
 function minimalDoc(topology: Record<string, unknown> = {}): object {
   return {
     version: '1.0.0',
@@ -34,17 +35,17 @@ function minimalDoc(topology: Record<string, unknown> = {}): object {
   };
 }
 
-/** Shorthand resource */
+// Shorthand resource
 function res(id: string, type = 'compute.vm', provider = 'aws') {
   return { id, type, provider: { name: provider } };
 }
 
-/** Shorthand connection */
+// Shorthand connection
 function conn(id: string, source: string, target: string, type = 'network.link') {
   return { id, source, target, type };
 }
 
-/** Shorthand group */
+// Shorthand group
 function group(id: string, opts: { members?: string[]; children?: string[]; type?: string } = {}) {
   return { id, type: opts.type ?? 'location.region', ...opts };
 }
@@ -60,7 +61,6 @@ function errorsByCode(diagnostics: Diagnostic[], code: string): Diagnostic[] {
 // =============================================================================
 // ID Uniqueness - V-ID-001/002/003
 // =============================================================================
-
 describe('Stage 2 - ID uniqueness', () => {
 
   it('V-ID-001: duplicate resource IDs emit error with related location', () => {
@@ -78,7 +78,7 @@ describe('Stage 2 - ID uniqueness', () => {
     expect(dups[0]!.path).toBe('/topology/resources/2/id');
     expect(dups[0]!.message).toContain('r-1');
 
-    // Must include related location pointing to first occurrence
+    // MUST include related location pointing to first occurrence
     expect(dups[0]!.related).toBeDefined();
     expect(dups[0]!.related![0]!.path).toBe('/topology/resources/0/id');
     expect(dups[0]!.related![0]!.message).toContain('First');
@@ -157,7 +157,6 @@ describe('Stage 2 - ID uniqueness', () => {
 // =============================================================================
 // Connection referential integrity - V-REF-001/002
 // =============================================================================
-
 describe('Stage 2 - Connection referential integrity', () => {
 
   it('V-REF-001: connection source references non-existent resource', () => {
@@ -229,7 +228,6 @@ describe('Stage 2 - Connection referential integrity', () => {
 // =============================================================================
 // Group member resolution - V-REF-003
 // =============================================================================
-
 describe('Stage 2 - Group member resolution', () => {
 
   it('V-REF-003: group member references non-existent resource', () => {
@@ -267,7 +265,6 @@ describe('Stage 2 - Group member resolution', () => {
 // =============================================================================
 // Group child resolution - V-REF-004
 // =============================================================================
-
 describe('Stage 2 - Group child resolution', () => {
 
   it('V-REF-004: group child references non-existent group', () => {
@@ -299,7 +296,6 @@ describe('Stage 2 - Group child resolution', () => {
 // =============================================================================
 // Cycle detection - V-REF-005
 // =============================================================================
-
 describe('Stage 2 - Cycle detection (V-REF-005)', () => {
 
   it('self-reference: group lists itself in children', () => {
@@ -397,7 +393,6 @@ describe('Stage 2 - Cycle detection (V-REF-005)', () => {
 // =============================================================================
 // Combined errors
 // =============================================================================
-
 describe('Stage 2 - Combined semantic errors', () => {
 
   it('duplicate ID + broken reference reported together', () => {
@@ -432,7 +427,6 @@ describe('Stage 2 - Combined semantic errors', () => {
 // =============================================================================
 // Capping behavior
 // =============================================================================
-
 describe('Stage 2 - Diagnostic capping', () => {
 
   it('per-code cap limits duplicate ID diagnostics', () => {
@@ -474,7 +468,6 @@ describe('Stage 2 - Diagnostic capping', () => {
 // =============================================================================
 // Custom type prefix - V-TYPE-007
 // =============================================================================
-
 describe('Stage 2 - V-TYPE-007: custom type prefix', () => {
 
   it('osiris. prefix with 3+ segments on resource type → no V-TYPE-007', () => {
@@ -565,10 +558,10 @@ describe('Stage 2 - V-TYPE-007: custom type prefix', () => {
   });
 });
 
+
 // =============================================================================
 // Empty / edge-case documents
 // =============================================================================
-
 describe('Stage 2 - Edge cases', () => {
 
   it('empty topology (no connections, no groups) produces zero Stage 2 diagnostics', () => {
