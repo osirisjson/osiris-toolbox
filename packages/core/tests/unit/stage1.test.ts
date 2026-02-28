@@ -406,7 +406,7 @@ describe('Stage 1 - Diagnostic capping', () => {
 // =============================================================================
 describe('Stage 1 - Precise code attribution', () => {
 
-  it('missing metadata.timestamp → V-META-001', () => {
+  it('missing metadata.timestamp -> V-META-001', () => {
     const doc = {
       version: '1.0.0',
       metadata: {},
@@ -419,7 +419,7 @@ describe('Stage 1 - Precise code attribution', () => {
     expect(errs[0]!.message).toContain('timestamp');
   });
 
-  it('invalid metadata.timestamp format → V-META-002', () => {
+  it('invalid metadata.timestamp format -> V-META-002', () => {
     const doc = {
       version: '1.0.0',
       metadata: { timestamp: 'not-a-date' },
@@ -431,7 +431,7 @@ describe('Stage 1 - Precise code attribution', () => {
     expect(errs.length).toBeGreaterThan(0);
   });
 
-  it('topology.resources is not an array → V-TPGY-002', () => {
+  it('topology.resources is not an array -> V-TPGY-002', () => {
     const doc = {
       version: '1.0.0',
       metadata: { timestamp: '2026-01-01T00:00:00Z' },
@@ -443,7 +443,7 @@ describe('Stage 1 - Precise code attribution', () => {
     expect(errs.length).toBeGreaterThan(0);
   });
 
-  it('resource with empty type → V-RES-004', () => {
+  it('resource with empty type -> V-RES-004', () => {
     const doc = {
       version: '1.0.0',
       metadata: { timestamp: '2026-01-01T00:00:00Z' },
@@ -458,7 +458,7 @@ describe('Stage 1 - Precise code attribution', () => {
     expect(errs[0]!.path).toContain('/topology/resources/0/type');
   });
 
-  it('resource with provider as string (not object) → V-RES-007', () => {
+  it('resource with provider as string (not object) -> V-RES-007', () => {
     const doc = {
       version: '1.0.0',
       metadata: { timestamp: '2026-01-01T00:00:00Z' },
@@ -473,7 +473,7 @@ describe('Stage 1 - Precise code attribution', () => {
     expect(errs[0]!.path).toContain('/topology/resources/0/provider');
   });
 
-  it('connection with empty type → V-CONN-006', () => {
+  it('connection with empty type -> V-CONN-006', () => {
     const doc = {
       version: '1.0.0',
       metadata: { timestamp: '2026-01-01T00:00:00Z' },
@@ -489,7 +489,7 @@ describe('Stage 1 - Precise code attribution', () => {
     expect(errs[0]!.path).toContain('/topology/connections/0/type');
   });
 
-  it('group with members as string → V-GRP-006', () => {
+  it('group with members as string -> V-GRP-006', () => {
     const doc = {
       version: '1.0.0',
       metadata: { timestamp: '2026-01-01T00:00:00Z' },

@@ -1,0 +1,43 @@
+{
+  "name": "@osirisjson/sdk",
+  "version": "0.1.0",
+  "description": "OSIRIS JSON Toolbox - software development kit",
+  "license": "Apache-2.0",
+  "author": "Tia Zanella - https://github.com/skhell",
+  "homepage": "https://osirisjson.org",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/osirisjson/osiris-toolbox.git",
+    "directory": "packages/sdk"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "echo 'SDK not yet implemented'",
+    "typecheck": "echo 'SDK not yet implemented'",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@osirisjson/core": "workspace:*"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": [
+    "osiris",
+    "osirisjson",
+    "infrastructure",
+    "topology",
+    "validation",
+    "cli",
+    "schema",
+    "json-schema"
+  ]
+}

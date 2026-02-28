@@ -14,6 +14,24 @@ Package versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+### Added - 2026-02-28
+**`@osirisjson/cli`**
+- **Table summary output** (`src/format-text.ts`): structured table on stderr showing Status/File/Errors/Warnings/Info per file with footer summary (e.g. `3 files | 1 passed | 1 failed | 1 error`)
+- **`--verbose` flag** (`src/args.ts`): when set, detailed diagnostics (code snippets, line:col) are emitted to stdout alongside the table; default mode shows table only
+- Unit tests for `renderTable()` and verbose/non-verbose `formatText()` behavior; integration tests for `--verbose`
+
+### Added - 2026-02-27
+**`@osirisjson/cli`**
+- **CLI validation command** (`osiris validate`): CI-friendly validation interface wrapping `@osirisjson/core`'s `validate()` function
+- **Argument parsing** (`src/args.ts`): hand-rolled zero-dependency parser supporting `--profile`, `--format`, `--color`, `--schema`, `--help`, `--version`
+- **Input resolution** (`src/input.ts`): file reading, non-recursive directory expansion (`.json` only), stdin buffering, path normalization
+- **Runner orchestration** (`src/runner.ts`): per-file read -> parse -> validate pipeline with exit code resolution (0=success, 1=validation error, 2=operational error)
+- **Human-readable formatter** (`src/format-text.ts`): colored diagnostic output with 1-based line:col, 3-line code snippets, summary to stderr
+- **Machine-readable formatter** (`src/format-json.ts`): JSON envelope (single input) / NDJSON (multi-input) with 0-based LSP ranges
+- **ANSI color helpers** (`src/color.ts`): red/yellow/cyan/bold/dim with TTY-aware auto-detection and `--color` flag override
+- **Unit tests**: 42 tests across args, input, runner, format-json, format-text, color modules
+- **Integration tests**: 14 end-to-end tests via child process covering help, version, valid/invalid files, JSON/text output, stdin, multi-file, directory expansion
+
 ### Added - 2026-02-26
 **`@osirisjson/core`**
 - **OSIRIS document types** (`src/types/osiris.ts`): full TypeScript type model for OSIRIS v1.0 - `OsirisDocument`, `OsirisResource`, `OsirisConnection`, `OsirisGroup`, `OsirisProvider`, `OsirisMetadata`, `OsirisTopology` with index signatures for forward-compatibility

@@ -470,7 +470,7 @@ describe('Stage 2 - Diagnostic capping', () => {
 // =============================================================================
 describe('Stage 2 - V-TYPE-007: custom type prefix', () => {
 
-  it('osiris. prefix with 3+ segments on resource type → no V-TYPE-007', () => {
+  it('osiris. prefix with 3+ segments on resource type -> no V-TYPE-007', () => {
     const doc = minimalDoc({
       resources: [res('r-1', 'osiris.compute.vm')],
     });
@@ -478,7 +478,7 @@ describe('Stage 2 - V-TYPE-007: custom type prefix', () => {
     expect(errorsByCode(diags, 'V-TYPE-007')).toHaveLength(0);
   });
 
-  it('osiris. prefix with only 2 segments on resource type → V-TYPE-007', () => {
+  it('osiris. prefix with only 2 segments on resource type -> V-TYPE-007', () => {
     const doc = minimalDoc({
       resources: [res('r-1', 'osiris.something')],
     });
@@ -491,7 +491,7 @@ describe('Stage 2 - V-TYPE-007: custom type prefix', () => {
     expect(errs[0]!.message).toContain('fewer than 3 segments');
   });
 
-  it('standard type without osiris. prefix → no V-TYPE-007', () => {
+  it('standard type without osiris. prefix -> no V-TYPE-007', () => {
     const doc = minimalDoc({
       resources: [res('r-1', 'compute.vm')],
     });
@@ -499,7 +499,7 @@ describe('Stage 2 - V-TYPE-007: custom type prefix', () => {
     expect(errorsByCode(diags, 'V-TYPE-007')).toHaveLength(0);
   });
 
-  it('osiris. prefix with only 2 segments on connection type → V-TYPE-007', () => {
+  it('osiris. prefix with only 2 segments on connection type -> V-TYPE-007', () => {
     const doc = minimalDoc({
       resources: [res('r-1'), res('r-2')],
       connections: [conn('c-1', 'r-1', 'r-2', 'osiris.badtype')],
@@ -511,7 +511,7 @@ describe('Stage 2 - V-TYPE-007: custom type prefix', () => {
     expect(errs[0]!.path).toBe('/topology/connections/0/type');
   });
 
-  it('osiris. prefix with 3+ segments on connection type → no V-TYPE-007', () => {
+  it('osiris. prefix with 3+ segments on connection type -> no V-TYPE-007', () => {
     const doc = minimalDoc({
       resources: [res('r-1'), res('r-2')],
       connections: [conn('c-1', 'r-1', 'r-2', 'osiris.network.custom')],
@@ -520,7 +520,7 @@ describe('Stage 2 - V-TYPE-007: custom type prefix', () => {
     expect(errorsByCode(diags, 'V-TYPE-007')).toHaveLength(0);
   });
 
-  it('osiris. prefix with only 2 segments on group type → V-TYPE-007', () => {
+  it('osiris. prefix with only 2 segments on group type -> V-TYPE-007', () => {
     const doc = minimalDoc({
       resources: [],
       groups: [group('g-1', { type: 'osiris.badtype' })],
@@ -532,7 +532,7 @@ describe('Stage 2 - V-TYPE-007: custom type prefix', () => {
     expect(errs[0]!.path).toBe('/topology/groups/0/type');
   });
 
-  it('osiris. prefix with 3+ segments on group type → no V-TYPE-007', () => {
+  it('osiris. prefix with 3+ segments on group type -> no V-TYPE-007', () => {
     const doc = minimalDoc({
       resources: [],
       groups: [group('g-1', { type: 'osiris.location.custom' })],
@@ -541,7 +541,7 @@ describe('Stage 2 - V-TYPE-007: custom type prefix', () => {
     expect(errorsByCode(diags, 'V-TYPE-007')).toHaveLength(0);
   });
 
-  it('multiple entities with bad prefix → capping works', () => {
+  it('multiple entities with bad prefix -> capping works', () => {
     const resources = Array.from({ length: 5 }, (_, i) =>
       res(`r-${i}`, 'osiris.bad'),
     );
