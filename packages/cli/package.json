@@ -22,10 +22,9 @@
     "typecheck": "tsc --noEmit",
     "clean": "rm -rf dist"
   },
-  "dependencies": {
-    "@osirisjson/core": "workspace:*"
-  },
+  "dependencies": {},
   "devDependencies": {
+    "@osirisjson/core": "workspace:*",
     "@types/node": "^22.0.0",
     "tsup": "^8.3.0",
     "typescript": "^5.7.0",

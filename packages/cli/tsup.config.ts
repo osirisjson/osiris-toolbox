@@ -10,6 +10,7 @@ export default defineConfig({
   splitting: false,
   treeshake: true,
   minify: false,
+  noExternal: ['@osirisjson/core'],
   banner: {
     js: '#!/usr/bin/env node',
   },
