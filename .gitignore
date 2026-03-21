@@ -37,9 +37,9 @@ compliance/
 secrets/
 *.pem
 *.key
-/net-commander
 
 # Dev
 node_modules
 dist
 .turbo
+pnpm-lock.yaml

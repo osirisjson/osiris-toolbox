@@ -1,0 +1,16 @@
+# Dev and project files - not shipped to npm
+CHANGELOG.md
+.github/
+compliance/
+test/
+.env
+.env.example
+.gitignore
+.npmignore
+docs/
+.turbo
+
+# Runtime and OS
+node_modules/
+*.log
+.DS_Store
