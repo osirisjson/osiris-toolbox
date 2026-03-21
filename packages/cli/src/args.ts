@@ -12,7 +12,7 @@ const PROFILES = new Set(['basic', 'default', 'strict']);
 const FORMATS = new Set(['text', 'json']);
 const COLOR_MODES = new Set(['always', 'never', 'auto']);
 
-const VERSION = '0.1.0';
+import { VERSION } from './version.js';
 
 const USAGE = `Usage: osirisjson validate [flags] [inputs...]
 

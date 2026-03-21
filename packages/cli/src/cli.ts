@@ -10,6 +10,7 @@ import { setColorEnabled } from './color.js';
 import { run } from './runner.js';
 import { formatJson } from './format-json.js';
 import { formatText } from './format-text.js';
+import { checkForUpdate, formatUpdateNotice } from './update-check.js';
 
 async function main(): Promise<void> {
   const rawArgs = process.argv.slice(2);
@@ -31,6 +32,13 @@ async function main(): Promise<void> {
     : process.stdout.isTTY === true;
   setColorEnabled(colorOn);
 
+  // Fire update check in parallel with validation. Only shown in text mode
+  // on an interactive terminal - never in JSON output or piped sessions.
+  const updateCheckPromise =
+    config.format === 'text' && process.stderr.isTTY === true
+      ? checkForUpdate()
+      : Promise.resolve(null);
+
   const { results, exitCode, sourceTexts } = await run(config.inputs, config.profile, config.schemaHint);
 
   if (config.format === 'json') {
@@ -41,6 +49,12 @@ async function main(): Promise<void> {
     if (stderr) process.stderr.write(stderr);
   }
 
+  // Append update notice after all output so it never disrupts parsers.
+  const latestVersion = await updateCheckPromise;
+  if (latestVersion !== null) {
+    process.stderr.write(formatUpdateNotice(latestVersion));
+  }
+
   process.exitCode = exitCode;
 }
 
@@ -48,3 +62,4 @@ main().catch((err: unknown) => {
   process.stderr.write(`osirisjson: unexpected error: ${err instanceof Error ? err.message : String(err)}\n`);
   process.exitCode = 2;
 });
+
