@@ -43,3 +43,4 @@ node_modules
 dist
 .turbo
 pnpm-lock.yaml
+package-lock.json
