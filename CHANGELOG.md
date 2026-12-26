@@ -14,6 +14,9 @@ Package versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+### Deprecated - 2026-12-26
+- `@osirisjson/cli` and `@osirisjson/core` are deprecated in favor of the [OSIRIS JSON SDK](https://github.com/osirisjson/osiris-sdk). See the [migration guide](https://github.com/osirisjson/osiris-sdk/blob/main/docs/guidelines/v1.0/OSIRIS-JSON-SDK-MIGRATION.md).
+
 ### Added - 2026-02-28
 **`@osirisjson/cli`**
 - **Table summary output** (`src/format-text.ts`): structured table on stderr showing Status/File/Errors/Warnings/Info per file with footer summary (e.g. `3 files | 1 passed | 1 failed | 1 error`)
